@@ -131,9 +131,6 @@ function PositionsPanel() {
                 <span className={`portfolio-market-tone portfolio-market-tone--${row.direction === 'long' ? 'positive' : 'negative'}`}>
                   {row.market}
                 </span>
-                <span className="portfolio-market-leverage">
-                  {row.direction === 'long' ? 'LONG' : 'SHORT'} · A{row.accountId}
-                </span>
               </p>
             ))}
           </div>
@@ -141,7 +138,7 @@ function PositionsPanel() {
             <h2 className="portfolio-column-label">Size</h2>
             {rows.map((row) => (
               <p key={`${row.id}-size`} className="portfolio-cell">
-                {formatCompact(Math.abs(row.baseExposure), 4)} {row.market}
+                {formatCompact(Math.abs(row.baseExposure), 4)}
               </p>
             ))}
           </div>
