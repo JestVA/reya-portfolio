@@ -98,10 +98,8 @@ function PositionsPanel() {
   const positionIds = usePortfolioStore((state) => state.positionIds)
   const positionsById = usePortfolioStore((state) => state.positionsById)
   const pricesBySymbol = usePortfolioStore((state) => state.pricesBySymbol)
-  const activeWallet = usePortfolioStore((state) => state.activeWallet)
   const isLoadingPositions = usePortfolioStore((state) => state.isLoadingPositions)
   const positionsError = usePortfolioStore((state) => state.positionsError)
-  const wsStatus = usePortfolioStore((state) => state.wsStatus)
   const rows = useMemo(
     () => derivePortfolioRows({ positionIds, positionsById, pricesBySymbol }),
     [positionIds, positionsById, pricesBySymbol],
@@ -112,11 +110,6 @@ function PositionsPanel() {
       <h1 className="portfolio-positions-title" data-node-id="201:63">
         Positions
       </h1>
-      <p className="portfolio-positions-meta">
-        <span>Wallet: {walletPreview(activeWallet)}</span>
-        <span>Feed: {wsStatus}</span>
-        <span>Rows: {rows.length}</span>
-      </p>
       {positionsError ? <p className="portfolio-error-text">{positionsError}</p> : null}
       {!positionsError && isLoadingPositions ? <p className="portfolio-muted-text">Loading positions...</p> : null}
       {!positionsError && !isLoadingPositions && rows.length === 0 ? (
