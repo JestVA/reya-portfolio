@@ -1,7 +1,7 @@
-import PortfolioScenePage from './scenes/PortfolioScenePage'
+import PortfolioScenePage from "./scenes/portfolio";
 
 function App() {
-  return <PortfolioScenePage />
+  return <PortfolioScenePage />;
 }
 
-export default App
+export default App;

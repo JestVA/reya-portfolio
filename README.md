@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# Reya Portfolio Challenge
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Small React + TypeScript app that renders a Figma-matched portfolio page, loads wallet positions from Reya REST, and updates mark prices live from Reya WebSocket.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+bun install
+bun dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Build/lint:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+bun run build
+bun run lint
 ```
+
+Optional env overrides:
+- `VITE_REYA_REST_BASE_URL` (default: `https://api.reya.xyz`)
+- `VITE_REYA_WS_URL` (default: `wss://ws.reya.xyz`)
+
+## Approach (brief)
+
+- UI is split into presentational components under `src/scenes/portfolio/components`.
+- Global state uses Zustand with slice-style structure under `src/store/portfolio`:
+- wallet slice: input/loading/error/active wallet
+- positions slice: normalized positions + tracked symbols
+- prices slice: latest mark prices + websocket status
+- Real-time flow:
+1. submit wallet
+2. fetch `/v2/wallet/{address}/positions`
+3. connect WS and subscribe to `/v2/prices`
+4. cache latest prices by symbol
+5. derive table rows (`positionValue = abs(baseExposure) * markPrice`)
+- Update handling avoids unnecessary state writes when price changes are insignificant.
+
+Trade-offs:
+- Keep math numeric/simple for UI speed/readability (no big-number lib yet).
+- Focused on clean data flow and render stability over deep backend abstraction.
+
+## How to test
+
+1. Start app with `bun dev`.
+2. Use wallet `0xB4B77d6180cc14472A9a7BDFF01cc2459368D413` and click `Load`.
+3. Confirm positions appear.
+4. Leave page open and confirm Mark Price / Position Value update over time.
+5. Try invalid wallet input to verify error state.
+
+## Testing / deployment / monitoring notes
+
+- Testing (next step): unit test selectors/parsers/store actions + lightweight integration test around wallet load and WS ingestion.
+- Deployment: static front-end deploy (Vercel/Netlify/Cloudflare Pages) with env-configured endpoints.
+- Monitoring: capture WS reconnect counts, REST failures, and client-side errors (e.g. Sentry + basic analytics/logging). 
