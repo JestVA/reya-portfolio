@@ -1,72 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import './PortfolioScenePage.css'
 import dashboardOverviewIcon from '../assets/dashboard-overview.svg'
 import reyaLogo from '../assets/logo-reya.svg'
-
-type MarketTone = 'positive' | 'negative'
-
-type PositionRow = {
-  market: string
-  marketTone: MarketTone
-  leverage?: string
-  size: string
-  positionValue: string
-  markPrice: string
-}
-
-const rows: PositionRow[] = [
-  {
-    market: 'ETH',
-    marketTone: 'negative',
-    size: '1.30',
-    positionValue: '$30.01',
-    markPrice: '1,450.03',
-  },
-  {
-    market: 'BTC',
-    marketTone: 'positive',
-    size: '123.30',
-    positionValue: '$134,307,430.01',
-    markPrice: '45,450.03',
-  },
-  {
-    market: 'SOL',
-    marketTone: 'negative',
-    size: '135.30',
-    positionValue: '$107,430.01',
-    markPrice: '445,450.03',
-  },
-  {
-    market: 'ETH',
-    marketTone: 'negative',
-    size: '1.30',
-    positionValue: '$30.01',
-    markPrice: '1,450.03',
-  },
-  {
-    market: 'kSHIB',
-    marketTone: 'positive',
-    size: '1,283.30',
-    positionValue: '$30.01',
-    markPrice: '45,450.03',
-  },
-  {
-    market: 'PYTH',
-    marketTone: 'negative',
-    leverage: '5x',
-    size: '1345.30',
-    positionValue: '$0.01',
-    markPrice: '445,450.03',
-  },
-  {
-    market: 'ETH',
-    marketTone: 'negative',
-    leverage: '15x',
-    size: '1.30',
-    positionValue: '$670.01',
-    markPrice: '1,450.03',
-  },
-]
+import {
+  derivePortfolioRows,
+  formatCompact,
+  formatCurrency,
+  usePortfolioStore,
+} from '../store/portfolioStore'
 
 function getUtcTimeLabel() {
   return new Intl.DateTimeFormat('en-GB', {
@@ -81,7 +22,31 @@ function GlyphSeparator() {
   return <span className="portfolio-separator" aria-hidden="true" />
 }
 
+function formatMarkPrice(value: number) {
+  const maximumFractionDigits = value >= 1000 ? 2 : value >= 1 ? 4 : 6
+  return formatCompact(value, maximumFractionDigits)
+}
+
+function walletPreview(wallet: string | null) {
+  if (!wallet) {
+    return 'No wallet loaded'
+  }
+
+  return `${wallet.slice(0, 6)}...${wallet.slice(-4)}`
+}
+
 function TopNav() {
+  const walletInput = usePortfolioStore((state) => state.walletInput)
+  const activeWallet = usePortfolioStore((state) => state.activeWallet)
+  const isLoadingPositions = usePortfolioStore((state) => state.isLoadingPositions)
+  const setWalletInput = usePortfolioStore((state) => state.setWalletInput)
+  const loadWalletPositions = usePortfolioStore((state) => state.loadWalletPositions)
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void loadWalletPositions(walletInput)
+  }
+
   return (
     <header className="portfolio-top-nav" data-node-id="201:35">
       <div className="portfolio-brand-nav" data-name="Nav" data-node-id="201:36">
@@ -93,9 +58,22 @@ function TopNav() {
           Portfolio
         </span>
       </div>
-      <div className="portfolio-wallet-pill" data-node-id="201:44">
-        0x4cd...239x
-      </div>
+      <form className="portfolio-wallet-form" data-node-id="201:44" onSubmit={handleSubmit}>
+        <input
+          className="portfolio-wallet-input"
+          aria-label="Wallet address"
+          value={walletInput}
+          onChange={(event) => setWalletInput(event.target.value)}
+          placeholder="0x..."
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+        <button className="portfolio-wallet-button" type="submit" disabled={isLoadingPositions}>
+          {isLoadingPositions ? 'Loading' : 'Load'}
+        </button>
+        <span className="portfolio-wallet-pill">{walletPreview(activeWallet)}</span>
+      </form>
     </header>
   )
 }
@@ -117,43 +95,72 @@ function Sidebar() {
 }
 
 function PositionsPanel() {
+  const positionIds = usePortfolioStore((state) => state.positionIds)
+  const positionsById = usePortfolioStore((state) => state.positionsById)
+  const pricesBySymbol = usePortfolioStore((state) => state.pricesBySymbol)
+  const activeWallet = usePortfolioStore((state) => state.activeWallet)
+  const isLoadingPositions = usePortfolioStore((state) => state.isLoadingPositions)
+  const positionsError = usePortfolioStore((state) => state.positionsError)
+  const wsStatus = usePortfolioStore((state) => state.wsStatus)
+  const rows = useMemo(
+    () => derivePortfolioRows({ positionIds, positionsById, pricesBySymbol }),
+    [positionIds, positionsById, pricesBySymbol],
+  )
+
   return (
     <section className="portfolio-positions" data-node-id="201:62">
       <h1 className="portfolio-positions-title" data-node-id="201:63">
         Positions
       </h1>
+      <p className="portfolio-positions-meta">
+        <span>Wallet: {walletPreview(activeWallet)}</span>
+        <span>Feed: {wsStatus}</span>
+        <span>Rows: {rows.length}</span>
+      </p>
+      {positionsError ? <p className="portfolio-error-text">{positionsError}</p> : null}
+      {!positionsError && isLoadingPositions ? <p className="portfolio-muted-text">Loading positions...</p> : null}
+      {!positionsError && !isLoadingPositions && rows.length === 0 ? (
+        <p className="portfolio-muted-text">No open positions found for this wallet.</p>
+      ) : null}
       <div className="portfolio-grid-scroll">
         <div className="portfolio-grid">
           <div className="portfolio-column">
             <h2 className="portfolio-column-label">Market</h2>
             {rows.map((row) => (
-              <p key={`${row.market}-${row.size}-${row.positionValue}`} className="portfolio-cell portfolio-cell--market">
-                <span className={`portfolio-market-tone portfolio-market-tone--${row.marketTone}`}>{row.market}</span>
-                {row.leverage ? <span className="portfolio-market-leverage">{row.leverage}</span> : null}
+              <p key={`${row.id}-market`} className="portfolio-cell portfolio-cell--market">
+                <span className={`portfolio-market-tone portfolio-market-tone--${row.direction === 'long' ? 'positive' : 'negative'}`}>
+                  {row.market}
+                </span>
+                <span className="portfolio-market-leverage">
+                  {row.direction === 'long' ? 'LONG' : 'SHORT'} · A{row.accountId}
+                </span>
               </p>
             ))}
           </div>
           <div className="portfolio-column">
             <h2 className="portfolio-column-label">Size</h2>
             {rows.map((row) => (
-              <p key={`${row.market}-${row.size}-size`} className="portfolio-cell">
-                {row.size}
+              <p key={`${row.id}-size`} className="portfolio-cell">
+                {formatCompact(Math.abs(row.baseExposure), 4)} {row.market}
               </p>
             ))}
           </div>
           <div className="portfolio-column">
             <h2 className="portfolio-column-label">Position Value</h2>
             {rows.map((row) => (
-              <p key={`${row.market}-${row.positionValue}-value`} className="portfolio-cell">
-                {row.positionValue}
+              <p key={`${row.id}-value`} className="portfolio-cell">
+                {formatCurrency(row.positionValue)}
               </p>
             ))}
           </div>
           <div className="portfolio-column">
             <h2 className="portfolio-column-label">Mark Price</h2>
             {rows.map((row) => (
-              <p key={`${row.market}-${row.markPrice}-price`} className="portfolio-cell">
-                {row.markPrice}
+              <p
+                key={`${row.id}-price`}
+                className={`portfolio-cell ${row.isLivePrice ? 'portfolio-price-live' : 'portfolio-price-fallback'}`}
+              >
+                {formatMarkPrice(row.markPrice)}
               </p>
             ))}
           </div>
@@ -205,15 +212,16 @@ function BottomStatusBar() {
   )
 }
 
-function DecorativeLines() {
-  return (
-    <>
-      <span className="portfolio-fade" aria-hidden="true" data-node-id="201:34" />
-    </>
-  )
-}
-
 export default function PortfolioScenePage() {
+  useEffect(() => {
+    const store = usePortfolioStore.getState()
+    void store.loadWalletPositions(store.walletInput)
+
+    return () => {
+      usePortfolioStore.getState().disconnectMarketFeed()
+    }
+  }, [])
+
   return (
     <main className="portfolio-scene" data-name="Portfolio" data-node-id="201:20">
       <div className="portfolio-frame">
@@ -225,7 +233,6 @@ export default function PortfolioScenePage() {
           </div>
         </div>
         <BottomStatusBar />
-        <DecorativeLines />
       </div>
     </main>
   )

@@ -89,6 +89,59 @@
   font-weight: 700;
   line-height: 1.5;
   padding: 7px 8px;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portfolio-wallet-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(920px, 100%);
+}
+
+.portfolio-wallet-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #454545;
+  border-radius: 8px;
+  background: #1e1e1e;
+  color: var(--white-100);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 7px 10px;
+}
+
+.portfolio-wallet-input::placeholder {
+  color: var(--black-100);
+}
+
+.portfolio-wallet-input:focus {
+  outline: none;
+  border-color: #6e6e6e;
+}
+
+.portfolio-wallet-button {
+  border: 1px solid #5b5b5b;
+  border-radius: 8px;
+  background: #2e2e2e;
+  color: var(--white-100);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.portfolio-wallet-button:disabled {
+  opacity: 0.7;
+  cursor: default;
 }
 
 .portfolio-content {
@@ -169,13 +222,39 @@
   line-height: 1.2;
 }
 
+.portfolio-positions-meta {
+  margin: 0;
+  color: var(--white-950);
+  font-size: 11px;
+  line-height: 1.4;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.portfolio-muted-text,
+.portfolio-error-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.portfolio-muted-text {
+  color: var(--white-950);
+}
+
+.portfolio-error-text {
+  color: var(--error-400);
+}
+
 .portfolio-grid {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(90px, auto) minmax(120px, auto) minmax(100px, auto);
-  gap: 56px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 160px;
+  gap: 0;
   align-items: start;
   padding: 8px 0;
-  min-width: 620px;
+  min-width: 700px;
+  width: 100%;
 }
 
 .portfolio-grid-scroll {
@@ -187,6 +266,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.portfolio-column:last-child {
+  align-items: flex-end;
 }
 
 .portfolio-column-label {
@@ -199,6 +284,12 @@
   letter-spacing: 0.2px;
 }
 
+.portfolio-column:last-child .portfolio-column-label,
+.portfolio-column:last-child .portfolio-cell {
+  text-align: right;
+}
+
+
 .portfolio-cell {
   margin: 0;
   color: var(--white-100);
@@ -206,6 +297,9 @@
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .portfolio-cell--market {
@@ -233,6 +327,14 @@
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.22px;
+}
+
+.portfolio-price-live {
+  color: var(--white-100);
+}
+
+.portfolio-price-fallback {
+  color: var(--white-950);
 }
 
 .portfolio-status-bar {
@@ -288,15 +390,6 @@
   border-left: 1px solid var(--black-400);
 }
 
-.portfolio-fade {
-  position: absolute;
-  top: 729px;
-  left: 178px;
-  width: 640px;
-  height: 21px;
-  background: linear-gradient(90deg, var(--black-900) 14.451%, rgba(15, 15, 15, 0));
-}
-
 @media (max-width: 1512px) {
 }
 
@@ -325,6 +418,29 @@
     flex-wrap: wrap;
   }
 
+  .portfolio-wallet-form {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'input button'
+      'pill pill';
+  }
+
+  .portfolio-wallet-input {
+    grid-area: input;
+  }
+
+  .portfolio-wallet-button {
+    grid-area: button;
+  }
+
+  .portfolio-wallet-pill {
+    grid-area: pill;
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+  }
+
   .portfolio-content {
     flex-direction: column;
   }
@@ -344,9 +460,6 @@
     margin: 8px 0 0;
   }
 
-  .portfolio-fade {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -354,8 +467,21 @@
     width: 100%;
   }
 
+  .portfolio-wallet-form {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'input'
+      'button'
+      'pill';
+  }
+
+  .portfolio-wallet-button {
+    width: 100%;
+  }
+
   .portfolio-wallet-pill {
-    margin-left: auto;
+    width: 100%;
+    text-align: center;
   }
 
   .portfolio-status-bar {
