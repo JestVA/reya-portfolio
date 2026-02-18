@@ -1,39 +1,47 @@
-import { getOrCreateWsManager } from '../wsRuntime'
-import { hasMeaningfulDifference } from '../helpers'
-import type { MarketPrice, PortfolioSliceCreator, PricesSliceActions, PricesSliceState } from '../types'
+import { getOrCreateWsManager } from "../wsRuntime";
+import { hasMeaningfulDifference } from "../helpers";
+import type {
+  MarketPrice,
+  PortfolioSliceCreator,
+  PricesSliceActions,
+  PricesSliceState,
+} from "../types";
 
-type PricesSlice = PricesSliceState & PricesSliceActions
+type PricesSlice = PricesSliceState & PricesSliceActions;
 
-export const createPricesSlice: PortfolioSliceCreator<PricesSlice> = (set, get) => ({
+export const createPricesSlice: PortfolioSliceCreator<PricesSlice> = (
+  set,
+  get,
+) => ({
   pricesBySymbol: {},
-  wsStatus: 'idle',
+  wsStatus: "idle",
 
   ingestPriceSnapshots: (snapshots) => {
     if (snapshots.length === 0) {
-      return
+      return;
     }
 
     set((state) => {
-      let changed = false
-      let nextPrices = state.pricesBySymbol
+      let changed = false;
+      let nextPrices = state.pricesBySymbol;
 
       for (const snapshot of snapshots) {
         if (!state.trackedSymbols[snapshot.symbol]) {
-          continue
+          continue;
         }
 
-        const previous = state.pricesBySymbol[snapshot.symbol]
+        const previous = state.pricesBySymbol[snapshot.symbol];
         if (
           previous &&
           previous.updatedAt === snapshot.updatedAt &&
           !hasMeaningfulDifference(previous.markPrice, snapshot.markPrice)
         ) {
-          continue
+          continue;
         }
 
         if (!changed) {
-          changed = true
-          nextPrices = { ...state.pricesBySymbol }
+          changed = true;
+          nextPrices = { ...state.pricesBySymbol };
         }
 
         nextPrices[snapshot.symbol] = {
@@ -41,26 +49,26 @@ export const createPricesSlice: PortfolioSliceCreator<PricesSlice> = (set, get) 
           markPrice: snapshot.markPrice,
           oraclePrice: snapshot.oraclePrice,
           updatedAt: snapshot.updatedAt,
-        } satisfies MarketPrice
+        } satisfies MarketPrice;
       }
 
-      return changed ? { pricesBySymbol: nextPrices } : state
-    })
+      return changed ? { pricesBySymbol: nextPrices } : state;
+    });
   },
 
-  connectMarketFeed: () => {
+  connectMarketFeed: (wallet) => {
     const manager = getOrCreateWsManager(
       (partial) => set(partial),
       () => get(),
-    )
-    manager.connect()
+    );
+    manager.connect(wallet);
   },
 
   disconnectMarketFeed: () => {
     const manager = getOrCreateWsManager(
       (partial) => set(partial),
       () => get(),
-    )
-    manager.disconnect()
+    );
+    manager.disconnect();
   },
-})
+});
